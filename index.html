@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกรอบเดือน (Menstrual Cycle Tracker)</title>
+    <style>
+        :root {
+            --primary: #ec4899;
+            --primary-hover: #db2777;
+            --bg-color: #fdf2f8;
+            --text-dark: #1f2937;
+            --border: #f3f4f6;
+            
+            /* Flow Colors */
+            --flow-spotting: #fbcfe8;
+            --flow-light: #f472b6;
+            --flow-medium: #ef4444;
+            --flow-heavy: #991b1b;
+        }
+
+        body {
+            font-family: 'Sarabun', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+        }
+
+        /* Calendar Controls */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+
+        button:hover { background-color: var(--primary-hover); }
+        button:disabled { background-color: #d1d5db; cursor: not-allowed; }
+
+        /* Calendar Grid */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            text-align: center;
+        }
+
+        .day-name {
+            font-weight: bold;
+            color: #6b7280;
+            padding: 10px 0;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            position: relative;
+            font-size: 1.1rem;
+        }
+
+        .day:hover { background-color: #f9fafb; border-color: #d1d5db; }
+        .day.empty { background-color: transparent; border: none; cursor: default; }
+        .day.today { font-weight: bold; color: var(--primary); border: 2px solid var(--primary); }
+
+        /* Log Indicators */
+        .log-indicator {
+            width: 100%;
+            height: 8px;
+            position: absolute;
+            bottom: 0;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+        
+        .flow-spotting { background-color: var(--flow-spotting); }
+        .flow-light { background-color: var(--flow-light); }
+        .flow-medium { background-color: var(--flow-medium); }
+        .flow-heavy { background-color: var(--flow-heavy); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .modal-content h3 { margin-top: 0; color: var(--primary); }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;}
+        .btn-cancel { background-color: #6b7280; }
+        .btn-cancel:hover { background-color: #4b5563; }
+        .btn-delete { background-color: #ef4444; }
+        .btn-delete:hover { background-color: #dc2626; }
+
+        /* Legend */
+        .legend {
+            display: flex; justify-content: center; gap: 15px; margin-top: 20px; flex-wrap: wrap; font-size: 0.85rem;
+        }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .color-box { width: 15px; height: 15px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>บันทึกรอบเดือน</h1>
+    
+    <div class="calendar-header">
+        <button id="prevBtn" onclick="changeMonth(-1)">&#8592; เดือนก่อน</button>
+        <h2 id="monthYearDisplay"></h2>
+        <button id="nextBtn" onclick="changeMonth(1)">เดือนถัดไป &#8594;</button>
+    </div>
+
+    <div class="calendar-grid" id="calendarDays">
+        <!-- Calendar will be generated here -->
+    </div>
+
+    <div class="legend">
+        <div class="legend-item"><div class="color-box flow-spotting"></div> กะปริดกะปรอย</div>
+        <div class="legend-item"><div class="color-box flow-light"></div> มาน้อย</div>
+        <div class="legend-item"><div class="color-box flow-medium"></div> ปานกลาง</div>
+        <div class="legend-item"><div class="color-box flow-heavy"></div> มามาก</div>
+    </div>
+</div>
+
+<!-- Data Entry Modal -->
+<div class="modal-overlay" id="entryModal">
+    <div class="modal-content">
+        <h3 id="modalDateDisplay">บันทึกข้อมูลวันที่</h3>
+        
+        <div class="form-group">
+            <label for="flowLevel">ปริมาณเลือด (Blood Flow)</label>
+            <select id="flowLevel">
+                <option value="none">ไม่มีประจำเดือน (None)</option>
+                <option value="spotting">กะปริดกะปรอย (Spotting)</option>
+                <option value="light">มาน้อย (Light)</option>
+                <option value="medium">ปานกลาง (Medium)</option>
+                <option value="heavy">มามาก (Heavy)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="notes">บันทึกเพิ่มเติม / อาการ (Notes)</label>
+            <textarea id="notes" rows="4" placeholder="เช่น ปวดท้องน้อย, ทานยา OCP, ถุงน้ำรังไข่..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn-delete" id="deleteBtn" onclick="deleteEntry()">ลบข้อมูล</button>
+            <button type="button" class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+            <button type="button" onclick="saveEntry()">บันทึก</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+    const dayNames = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+    
+    let currentDate = new Date(); // Current Real Date
+    let currentViewDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1); // Date used for rendering calendar view
+    let selectedDateStr = "";
+    
+    // Store data in LocalStorage: format { "YYYY-MM-DD": { flow: "heavy", notes: "..." } }
+    let periodData = JSON.parse(localStorage.getItem('periodTrackerData')) || {};
+
+    // Initialize Calendar
+    function renderCalendar() {
+        const year = currentViewDate.getFullYear();
+        const month = currentViewDate.getMonth();
+        
+        document.getElementById('monthYearDisplay').innerText = `${monthNames[month]} ${year + 543}`;
+        
+        const firstDayOfMonth = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        
+        const calendarGrid = document.getElementById('calendarDays');
+        calendarGrid.innerHTML = '';
+
+        // Add Day Names (Sun - Sat)
+        dayNames.forEach(day => {
+            const dayEl = document.createElement('div');
+            dayEl.classList.add('day-name');
+            dayEl.innerText = day;
+            calendarGrid.appendChild(dayEl);
+        });
+
+        // Add Empty cells for days before the 1st
+        for (let i = 0; i < firstDayOfMonth; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.classList.add('day', 'empty');
+            calendarGrid.appendChild(emptyCell);
+        }
+
+        // Add Days of the month
+        for (let i = 1; i <= daysInMonth; i++) {
+            const dayEl = document.createElement('div');
+            dayEl.classList.add('day');
+            dayEl.innerText = i;
+            
+            // Format Date as YYYY-MM-DD
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+            
+            // Highlight Today
+            if (dateStr === `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`) {
+                dayEl.classList.add('today');
+            }
+
+            // Check if there's saved data
+            if (periodData[dateStr] && periodData[dateStr].flow !== 'none') {
+                const indicator = document.createElement('div');
+                indicator.classList.add('log-indicator', `flow-${periodData[dateStr].flow}`);
+                dayEl.appendChild(indicator);
+            }
+
+            dayEl.onclick = () => openModal(dateStr, i, month, year);
+            calendarGrid.appendChild(dayEl);
+        }
+
+        checkMonthLimits();
+    }
+
+    function changeMonth(offset) {
+        currentViewDate.setMonth(currentViewDate.getMonth() + offset);
+        renderCalendar();
+    }
+
+    // Limit to Past 3 Months and Future 3 Months
+    function checkMonthLimits() {
+        const minDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 3, 1);
+        const maxDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 3, 1);
+        
+        document.getElementById('prevBtn').disabled = currentViewDate <= minDate;
+        document.getElementById('nextBtn').disabled = currentViewDate >= maxDate;
+    }
+
+    // Modal Functions
+    function openModal(dateStr, day, month, year) {
+        selectedDateStr = dateStr;
+        document.getElementById('modalDateDisplay').innerText = `บันทึกข้อมูล: ${day} ${monthNames[month]} ${year + 543}`;
+        
+        const existingData = periodData[dateStr];
+        if (existingData) {
+            document.getElementById('flowLevel').value = existingData.flow;
+            document.getElementById('notes').value = existingData.notes;
+            document.getElementById('deleteBtn').style.display = 'block';
+        } else {
+            document.getElementById('flowLevel').value = 'none';
+            document.getElementById('notes').value = '';
+            document.getElementById('deleteBtn').style.display = 'none';
+        }
+
+        document.getElementById('entryModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('entryModal').style.display = 'none';
+    }
+
+    function saveEntry() {
+        const flow = document.getElementById('flowLevel').value;
+        const notes = document.getElementById('notes').value;
+
+        if (flow === 'none' && notes.trim() === '') {
+            delete periodData[selectedDateStr];
+        } else {
+            periodData[selectedDateStr] = { flow, notes };
+        }
+
+        localStorage.setItem('periodTrackerData', JSON.stringify(periodData));
+        closeModal();
+        renderCalendar();
+    }
+
+    function deleteEntry() {
+        delete periodData[selectedDateStr];
+        localStorage.setItem('periodTrackerData', JSON.stringify(periodData));
+        closeModal();
+        renderCalendar();
+    }
+
+    // Initial render
+    renderCalendar();
+</script>
+
+</body>
+</html>
